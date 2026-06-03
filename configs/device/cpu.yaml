@@ -1,0 +1,4 @@
+type: cpu
+precision: fp32
+# CPU runs use the smaller default batch; override at the script level.
+batch_size_multiplier: 1

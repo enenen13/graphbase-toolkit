@@ -1,0 +1,24 @@
+# CPU image — used by CI and as a SIF base for ABCI when only the CPU path is exercised.
+# Build:
+#   docker build -f Dockerfile.cpu -t graphbase-rag:cpu .
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /work
+
+# Install the package first (separately from source) so layer caching survives source edits.
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --upgrade pip && pip install -e .
+
+# Code that changes more often is copied later.
+COPY scripts ./scripts
+COPY configs ./configs
+COPY tests ./tests
+
+ENV GBRAG_DEVICE=cpu
+ENTRYPOINT ["python"]
+CMD ["-m", "graphbase_rag.cli", "version"]

@@ -1,0 +1,34 @@
+# GPU image — primary target for local dev with an NVIDIA card and for ABCI
+# (via `singularity pull docker://...`). Base picks up CUDA 12.4 + cuDNN9 +
+# torch 2.5.1 from the official PyTorch image.
+#
+# Build:
+#   docker build -f Dockerfile.gpu -t graphbase-rag:gpu .
+#   docker push youorg/graphbase-rag:gpu
+# Pull on ABCI (login node):
+#   singularity pull --force kgqa.sif docker://youorg/graphbase-rag:gpu
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DEBIAN_FRONTEND=noninteractive
+
+WORKDIR /work
+
+# OS deps for rdflib / SPARQLWrapper / build wheels
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git curl ca-certificates build-essential && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --upgrade pip && pip install -e ".[parquet]"
+
+COPY scripts ./scripts
+COPY configs ./configs
+COPY tests ./tests
+
+ENV GBRAG_DEVICE=cuda
+ENTRYPOINT ["python"]
+CMD ["-m", "graphbase_rag.cli", "version"]

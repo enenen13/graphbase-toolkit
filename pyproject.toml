@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphbase-toolkit"
+version = "0.1.0"
+description = "Bio-KG ingestion + community detection toolkit. Hetionet / PrimeKG → Virtuoso pipeline + Leiden/metapath2vec community detection with NMI diagnostics."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Endo_t" }]
+keywords = ["knowledge-graph", "hetionet", "primekg", "virtuoso", "leiden", "metapath2vec", "kgqa"]
+
+# Lean dependency set — only what the public toolkit actually needs.
+# The heavier ML stack (torch, transformers, wandb, hydra) lives in the
+# private research repo since it is only needed by the scoring / training
+# code not shipped here.
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "scikit-learn>=1.4",
+    "networkx>=3.2",
+    "rdflib>=7.0",
+    "SPARQLWrapper>=2.0",
+    "jsonlines>=4.0",
+    "typer>=0.12",
+    "tqdm>=4.66",
+    "rich>=13.7",
+]
+
+[project.optional-dependencies]
+community = [
+    # Community detection backends.
+    "python-igraph>=0.11",
+    "leidenalg>=0.10",
+    "gensim>=4.3",  # metapath2vec skip-gram
+]
+parquet = [
+    "pyarrow>=15.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "black>=24.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [".venv", "data", "results", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM", "PL"]
+ignore = ["PLR0913", "PLR2004"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+exclude = ["^\\.venv/", "^data/", "^results/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --strict-markers"
+pythonpath = ["src"]

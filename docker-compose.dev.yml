@@ -1,0 +1,73 @@
+# Local development stack — NOT used on ABCI (use Singularity instead).
+# Brings up:
+#   * virtuoso  — SPARQL endpoint for D_retrieval (Freebase / Wikidata ingestion)
+#   * neo4j     — optional, for GraphRAG-style analytics / Cypher exploration
+#   * jupyter   — convenience notebook server with the project mounted
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up -d virtuoso
+#   docker compose -f docker-compose.dev.yml --profile analytics up -d neo4j
+#   docker compose -f docker-compose.dev.yml --profile notebook up -d jupyter
+
+services:
+  virtuoso:
+    image: openlink/virtuoso-opensource-7:latest
+    container_name: gbrag-virtuoso
+    ports:
+      - "8890:8890"   # Conductor UI + SPARQL endpoint at http://localhost:8890/sparql
+      - "1111:1111"   # iSQL
+    environment:
+      DBA_PASSWORD: dba
+      SPARQL_UPDATE: "true"
+      VIRT_Parameters_NumberOfBuffers: "680000"     # ~5 GB RAM; bump for Freebase
+      VIRT_Parameters_MaxDirtyBuffers: "500000"
+      # DirsAllowed gates which host directories the bulk loader (ld_dir / rdf_loader_run)
+      # may read. Defaults omit /data/raw, so we add it explicitly. Restart the container
+      # after editing this line for the change to take effect.
+      VIRT_Parameters_DirsAllowed: "., /data/raw, /opt/virtuoso-opensource/share/virtuoso/vad"
+    volumes:
+      - virtuoso-db:/database
+      - ./data/raw:/data/raw:ro                     # mount Freebase / Wikidata dumps here
+      - ./scripts/virtuoso:/scripts:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8890/sparql"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: gbrag-neo4j
+    profiles: ["analytics"]
+    ports:
+      - "7474:7474"   # Browser
+      - "7687:7687"   # Bolt
+    environment:
+      NEO4J_AUTH: neo4j/gbrag-dev
+      NEO4J_PLUGINS: '["graph-data-science", "apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*,apoc.*"
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - ./data/raw:/import:ro
+    restart: unless-stopped
+
+  jupyter:
+    image: jupyter/scipy-notebook:python-3.11
+    container_name: gbrag-jupyter
+    profiles: ["notebook"]
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_TOKEN: gbrag-dev
+    volumes:
+      - .:/home/jovyan/work
+    command: >
+      bash -c "pip install -e /home/jovyan/work[dev] &&
+               start-notebook.sh --NotebookApp.token=$$JUPYTER_TOKEN"
+
+volumes:
+  virtuoso-db:
+  neo4j-data:
+  neo4j-logs:

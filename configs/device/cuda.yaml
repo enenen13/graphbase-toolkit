@@ -1,0 +1,6 @@
+type: cuda
+# H100/H200 prefer bf16; consumer cards (RTX 30/40) prefer fp16. Override per host.
+precision: bf16
+batch_size_multiplier: 4
+# Whether to compile the model with torch.compile on first forward (PyTorch 2.x).
+torch_compile: false

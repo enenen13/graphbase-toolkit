@@ -1,0 +1,71 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+
+# --- Virtual envs ---
+.venv/
+venv/
+env/
+.python-version
+
+# --- Testing / typing / lint caches ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.ipynb_meta
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+
+# --- Data (large / generated) ---
+data/raw/**
+data/processed/**
+data/synthetic/**
+!data/**/.gitkeep
+!data/**/README.md
+
+# --- Experiment artefacts ---
+results/**
+!results/.gitkeep
+wandb/
+outputs/        # Hydra default
+multirun/       # Hydra multi-run
+mlruns/
+checkpoints/
+*.ckpt
+*.pt
+*.safetensors
+
+# --- Database files ---
+database/*
+!database/.gitkeep
+
+# --- Logs ---
+*.log
+logs/
