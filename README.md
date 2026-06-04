@@ -1,10 +1,10 @@
 # graphbase-toolkit
 
-**Bio-KG (Hetionet / PrimeKG) を Virtuoso へ取り込み、コミュニティ検出までやる再現可能な Python パイプライン。**
+**7 つの生物医学 KG を Virtuoso へ取り込み、コミュニティ検出までやる再現可能な Python パイプライン。**
 
 KGQA 研究の前処理として書いたもの。研究本体（クエリ診断モデル）は非公開だが、データ基盤の部分は再利用可能なので独立 toolkit として切り出した。
 
-- **入力**: Hetionet v1.0 (~47 k nodes / 2.25 M edges) または PrimeKG v2.1 (~129 k nodes / 4 M edges) の公式 dump
+- **対応 KG**: Hetionet / PrimeKG / DRKG / OpenBioLink / PharmKG / KG-COVID-19 / Monarch / BIOSNAP (合計 8 KG)
 - **出力**: SPARQL endpoint (Virtuoso) + `communities.json`（Leiden / metapath2vec で得た partition）
 - **検証**: NMI(community, kind) ゲートで partition の自明性をチェック
 
@@ -12,7 +12,7 @@ KGQA 研究の前処理として書いたもの。研究本体（クエリ診断
 
 | 機能 | 場所 | 一言 |
 | --- | --- | --- |
-| Hetionet / PrimeKG 取り込み | [`scripts/ingest/`](scripts/ingest/) | TSV/CSV → RDF Turtle、SHA256 検証つき |
+| 8 種類の Bio-KG 取り込み | [`scripts/ingest/`](scripts/ingest/) | TSV/CSV/KGX → RDF Turtle、SHA256 検証つき、mirror fallback |
 | Virtuoso bulk-load | [`scripts/virtuoso/`](scripts/virtuoso/) | `ld_dir + rdf_loader_run` を Docker から一発で |
 | SPARQL クライアント | [`src/graphbase_rag/kg/`](src/graphbase_rag/kg/) | in-memory (rdflib) と HTTP (SPARQLWrapper) の差し替え可能 |
 | 8 種類のスキーマ違反検出 | [`src/graphbase_rag/schema/`](src/graphbase_rag/schema/) | domain/range, kind mismatch, unknown relation, … |
@@ -90,17 +90,19 @@ print(gate_check(nmi))   # NMI=0.325 verdict=pass
 src/graphbase_rag/
   ├─ data/         QueryGraph dataclass + JSONL/Parquet loader + split utility
   ├─ schema/       Ontology + 8 種類の制約 validator
-  ├─ kg/           SPARQL endpoint, HetionetKG, PrimeKGCSV
+  ├─ kg/           SPARQL endpoint + 8 Bio-KG loaders
+  │                  HetionetKG, PrimeKGCSV, DRKGLoader, OpenBioLinkLoader,
+  │                  PharmKGLoader, KGCOVIDLoader, MonarchLoader, BioSNAPLoader
   ├─ community/    Leiden + metapath2vec + NMI
   └─ utils/        device 自動選択 / seeding / logging
 
 scripts/
-  ├─ ingest/       fetch + convert (Hetionet / PrimeKG)
-  ├─ virtuoso/     bulk-load SQL
-  ├─ compute_communities.py   Leiden / metapath2vec dispatcher
+  ├─ ingest/       fetch + convert (全 8 KG 分)
+  ├─ virtuoso/     bulk-load SQL (全 8 KG 分)
+  ├─ compute_communities.py   8 KG dispatcher + weighted/uniform Leiden + metapath2vec
   └─ analyze_communities.py   上位 community を kind 構成 + exemplars で要約
 
-tests/              pytest suite (10+ tests passing)
+tests/              pytest suite (59+ tests passing)
 docs/               hetionet_setup / primekg_setup / docker / abci / architecture / data_format
 abci/               qsub テンプレ + Singularity build (ABCI 3.0 用)
 ```
